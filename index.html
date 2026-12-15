@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Paste the arXiv URL here to show all three paper links. -->
+    <meta name="paper-url" content="" />
+    <title>UViP: Learning Action-Aligned Sensor Utility for Adaptive Visuotactile Manipulation</title>
+    <meta
+      name="description"
+      content="UViP learns when to rely on vision and touch by measuring how masking each sensor changes a teacher’s error on demonstrated actions."
+    />
+    <meta
+      property="og:title"
+      content="UViP: Learning Action-Aligned Sensor Utility for Adaptive Visuotactile Manipulation"
+    />
+    <meta
+      property="og:description"
+      content="UViP learns when vision and touch help predict an action. Explore synchronized sensor replay and six real robot tasks."
+    />
+    <meta property="og:image" content="static/images/cover.jpg" />
+    <link rel="icon" href="static/images/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="static/fonts/instrument.css" />
+    <link rel="stylesheet" href="static/css/style.css?v=23" />
+  </head>
+  <body>
+    <header class="nav">
+      <div class="wrap navbar">
+        <a class="brand" href="#top"><img src="static/images/mark.svg" alt="" width="34" height="26" />UViP</a>
+        <button type="button" class="menu" id="menu" aria-expanded="false" aria-controls="sections">
+          Sections <span aria-hidden="true">⌄</span>
+        </button>
+        <nav id="sections" aria-label="Sections">
+          <a href="#motivation">Overview</a>
+          <a href="#method">Method</a>
+          <a href="#replay">Replay</a>
+          <a href="#real-world">Real robots</a>
+          <a href="#ablation-study">Ablations</a>
+          <a href="#simulation">Simulation</a>
+          <a href="#bibtex">BibTeX</a>
+        </nav>
+        <a class="pdf" data-paper hidden target="_blank" rel="noopener"
+          >Paper <span aria-hidden="true">↗</span></a
+        >
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="wrap hero">
+        <div class="hero-text">
+          <h1>
+            <span class="wordmark">UViP<span class="sr">:</span></span>
+            <span class="title-line">Learning <span class="nb">Action-Aligned</span></span>
+            <span class="title-line">Sensor Utility for Adaptive</span>
+            <span class="title-line">Visuotactile Manipulation</span>
+          </h1>
+          <p class="lead">
+            UViP learns when to rely on <b class="v">vision</b> and <b class="t">touch</b> by measuring how
+            masking each input changes a policy’s ability to predict the expert’s next action.
+          </p>
+          <div class="byline">
+            <p class="authors">
+              <span><a href="https://ggkiller-air.github.io/" target="_blank" rel="noopener">Zihao Wang</a><sup>1</sup></span>
+              <span>Xinlei Xu<sup>2</sup></span>
+              <span><a href="https://shutongliu-dev.github.io/" target="_blank" rel="noopener">Shutong Liu</a><sup>3</sup></span>
+              <span><a href="https://zrllrz.github.io/" target="_blank" rel="noopener">Ruizhe Liu</a><sup>4</sup></span>
+              <span><a href="https://gcfy63821.github.io/" target="_blank" rel="noopener">Ruoqu Chen</a><sup>1</sup></span>
+              <span><a href="https://cyf-24.github.io/" target="_blank" rel="noopener">Yifan Chen</a><sup>1</sup></span>
+              <span>Wang Haolun<sup>4</sup></span>
+              <span><a href="https://xiaohu-art.github.io/" target="_blank" rel="noopener">Liu Cao</a><sup>1</sup></span>
+              <span><a href="https://www.mengdixu.me/" target="_blank" rel="noopener">Mengdi Xu</a><sup>1</sup></span>
+              <span><a href="https://yanchaoyang.github.io/" target="_blank" rel="noopener">Yanchao Yang</a><sup>4</sup></span>
+            </p>
+            <p class="institutions">
+              <span><sup>1</sup> Tsinghua University</span>
+              <span><sup>2</sup> The Chinese University of Hong Kong</span>
+              <span><sup>3</sup> Beihang University</span> <span><sup>4</sup> The University of Hong Kong</span>
+            </p>
+          </div>
+          <div class="links">
+            <a class="button" data-paper hidden target="_blank" rel="noopener"
+              >Read the paper <span aria-hidden="true">↗</span></a
+            >
+            <a class="button" href="#real-world"
+              ><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M3 1.5L14 8 3 14.5Z" fill="currentColor" /></svg
+              >Robot videos</a
+            >
+          </div>
+        </div>
+        <figure class="hero-media">
+          <div class="shot views">
+            <video
+              id="heroVideo"
+              src="static/videos/hero-ball.mp4"
+              poster="static/posters/hero-ball.jpg"
+              width="1284"
+              height="964"
+              muted
+              loop
+              playsinline
+              preload="auto"
+              aria-label="One ball-sorting demonstration seen by the scene camera, the wrist camera and both fingertip sensors"
+            ></video>
+            <div>
+              <span><i class="sw v"></i>Scene camera</span><span><i class="sw v"></i>Wrist camera</span
+              ><span><i class="sw t"></i>Left fingertip</span><span><i class="sw t"></i>Right fingertip</span>
+            </div>
+            <button class="motion" type="button" title="Play or pause all robot videos">Pause</button>
+          </div>
+          <figcaption class="hero-note">
+            <b>Real-world ball sorting.</b> Four synchronized views of one expert demonstration. Watch the two
+            fingertip imprints as the gripper closes.
+          </figcaption>
+        </figure>
+      </section>
+      <!-- Each metric links to its own comparison. All differences are in percentage points. -->
+      <div class="wrap summary">
+        <div class="highlights" aria-label="Gains in mean success, in percentage points">
+          <a href="#real-world">
+            <span class="metric-name">PiPER · Real robot</span>
+            <strong>+22.5 <small>pp</small></strong>
+            <span class="rates">43.75% → <b>66.25%</b></span>
+            <span>vs. Diffusion Policy across four tasks</span>
+          </a>
+          <a href="#simulation">
+            <span class="metric-name">ManiFeel</span>
+            <strong>+11.4 <small>pp</small></strong>
+            <span class="rates">56.44% → <b>67.89%</b></span>
+            <span>vs. Diffusion Policy across nine tasks</span>
+          </a>
+          <a href="#ablation-study">
+            <span class="metric-name">ManiFeel · Action alignment</span>
+            <strong>+6.89 <small>pp</small></strong>
+            <span class="rates">39.78% → <b>46.67%</b></span>
+            <span>Aligned vs. shuffled utility in multitask training</span>
+          </a>
+        </div>
+        <div class="underbar">
+          <details id="abstract">
+            <summary>Paper abstract</summary>
+            <p>
+              Effective visuotactile manipulation requires robots to adaptively exploit vision and touch as contact
+              conditions evolve. However, imitation learning supervises what action to take without explicitly
+              supervising which sensory observations are informative for that action. We introduce UViP, a
+              framework that extracts continuous, signed sensor utility from expert demonstrations without
+              additional annotation. UViP measures how masking each sensor group changes a frozen teacher’s loss on
+              the demonstrated action. A student policy predicts these window-level utilities from its observation
+              history and uses them to modulate sensory features and guide attention. On ManiFeel, aligning utility
+              targets with their demonstration windows improves mean success by 7 percentage points over shuffling
+              targets within tasks. Conditioning both feature modulation and attention on predicted utility
+              outperforms conditioning attention alone on all nine tasks. UViP improves mean success across three
+              simulation benchmarks spanning three policy architectures, with gains of 11.4 and 22.5 percentage
+              points over Diffusion Policy on ManiFeel and real-world dual-arm tasks, respectively.
+            </p>
+          </details>
+          <p class="note">Gains in mean success, in percentage points (pp).</p>
+        </div>
+      </div>
+
+      <section class="section wrap" id="motivation">
+        <header class="intro">
+          <p class="eyebrow">Motivation</p>
+          <h2>One grasp, changing sensory cues</h2>
+          <p>
+            Vision guides the fingers toward the ball. Once they close, the camera still sees the ball, and the
+            fingertips reveal its texture. A demonstration records all these observations and the expert’s actions.
+            Which cues helped predict each action?
+          </p>
+        </header>
+        <div id="phases" class="phases"></div>
+      </section>
+
+      <section id="method" class="section tint">
+        <div class="wrap">
+          <header class="intro">
+            <p class="eyebrow">Method</p>
+            <h2>Learning sensor utility from expert actions</h2>
+            <p>
+              We ask a frozen teacher to predict the same expert action sequence with and without a sensor group.
+              The change in prediction error gives the student a utility target for that moment, without extra
+              annotation.
+            </p>
+          </header>
+          <div class="example">
+            <div class="try">
+              <div class="step">
+                <p class="meta">ManiFeel · Ball sorting</p>
+                <h3>Mask one sensor group</h3>
+                <p>
+                  Choose a sensor and a moment. A larger increase in error means the sensor contributed more to the
+                  teacher’s prediction.
+                </p>
+                <div class="mask-controls">
+                  <div class="seg" id="maskWhich" role="group" aria-label="Sensor to mask">
+                    <button type="button" data-k="v">Mask vision</button
+                    ><button type="button" data-k="t">Mask touch</button>
+                  </div>
+                  <div class="seg" id="maskWhen" role="group" aria-label="Moment in ball sorting">
+                    <button type="button" data-k="30">First grasp</button
+                    ><button type="button" data-k="45">Between grasps</button
+                    ><button type="button" data-k="74">Second grasp</button>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div class="mask">
+                  <figure>
+                    <div class="pair" id="pairMasked"></div>
+                    <figcaption>Loss without <span id="maskName"></span></figcaption>
+                  </figure>
+                  <span class="op" aria-label="minus">−</span>
+                  <figure>
+                    <div class="pair" id="pairFull"></div>
+                    <figcaption>Loss with all inputs</figcaption>
+                  </figure>
+                  <span class="op" aria-label="equals">=</span>
+                  <div class="mask-out" aria-live="polite">
+                    <p id="maskLabel"></p>
+                    <output id="maskValue"></output>
+                    <div id="maskBars"></div>
+                  </div>
+                </div>
+                <p id="maskNote" class="reading" aria-live="polite"></p>
+              </div>
+            </div>
+            <p class="note">
+              Values show the change in denoising MSE (×10⁻³) for one unsmoothed window, averaged over 64 paired
+              timestep and noise draws. Images show one camera and one fingertip.
+            </p>
+            <details class="equation">
+              <summary>How we compute signed utility</summary>
+              <div class="scroll">
+                <math display="block"
+                  ><msub
+                    ><mi>u</mi><mrow><mi>t</mi><mo>,</mo><mi>G</mi></mrow></msub
+                  ><mo>=</mo><msub><mi>𝔼</mi><mi>ξ</mi></msub
+                  ><mo>[</mo><msub><mi>ℓ</mi><mi>T</mi></msub
+                  ><mo>(</mo><msub><mi>M</mi><mi>G</mi></msub
+                  ><mo>(</mo><msub><mi>o</mi><mi>t</mi></msub
+                  ><mo>)</mo><mo>,</mo><msubsup><mi>A</mi><mi>t</mi><mo>∗</mo></msubsup
+                  ><mo>;</mo><mi>ξ</mi><mo>)</mo><mo>−</mo><msub><mi>ℓ</mi><mi>T</mi></msub
+                  ><mo>(</mo><msub><mi>o</mi><mi>t</mi></msub
+                  ><mo>,</mo><msubsup><mi>A</mi><mi>t</mi><mo>∗</mo></msubsup
+                  ><mo>;</mo><mi>ξ</mi><mo>)</mo><mo>]</mo></math
+                >
+              </div>
+              <p>
+                We keep the demonstrated action, diffusion timestep and noise fixed within each pair. Positive
+                utility means masking raises the teacher’s loss. Negative utility means masking lowers it.
+                Several sensors can contribute at once.
+              </p>
+            </details>
+          </div>
+          <div class="student">
+            <h3>Inside the student policy</h3>
+            <div class="steps">
+              <div>
+                <h4>Predict utility</h4>
+                <p>
+                  The student learns to estimate the teacher’s targets from recent observations. At execution, it
+                  predicts utility and actions together.
+                </p>
+              </div>
+              <div>
+                <h4>Modulate features</h4>
+                <p>
+                  HyperNet-FiLM uses predicted utility and context to scale and shift visual and tactile features.
+                  Proprioception bypasses FiLM.
+                </p>
+              </div>
+              <div>
+                <h4>Guide attention</h4>
+                <p>
+                  Predicted utility also shifts the query that reads the sensor features. This changes how much
+                  attention each modality receives.
+                </p>
+              </div>
+            </div>
+            <figure class="paper-fig">
+              <div class="scroll" tabindex="0">
+                <img
+                  loading="lazy"
+                  src="static/images/fig3_architecture.svg"
+                  alt="The student predicts sensor utility, modulates visual and tactile features with HyperNet-FiLM, and uses a utility-guided query for cross-attention before predicting actions."
+                  width="1008"
+                  height="385"
+                />
+              </div>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="section wrap" id="replay">
+        <header class="intro">
+          <p class="eyebrow">Interactive replay · ManiFeel</p>
+          <h2>The student predicts when touch matters</h2>
+          <p>
+            In ball sorting, the contribution of touch rises at each grasp and falls nearly to zero in between.
+            Vision remains useful throughout. Follow the dashed predictions against the solid teacher targets, or
+            select another task.
+          </p>
+        </header>
+        <div class="replay-box">
+          <div id="tasks" class="tasks" role="group" aria-label="Task"></div>
+
+          <p class="replay-progress"><b id="currentTask"></b> · <span id="progress"></span></p>
+          <div class="stage">
+            <figure class="view rgb">
+              <div>
+                <canvas id="rgb" width="256" height="256" role="img" aria-label="Camera observation"></canvas
+                ><img id="rgbS" alt="" hidden />
+              </div>
+              <figcaption id="camera"></figcaption>
+            </figure>
+            <figure class="view touch">
+              <div>
+                <canvas id="touch" width="240" height="320" role="img" aria-label="Tactile observation"></canvas
+                ><img id="touchS" alt="" hidden />
+              </div>
+              <figcaption>Right fingertip</figcaption>
+            </figure>
+            <div class="panel">
+              <div id="note" class="stage-note"></div>
+              <div class="meters">
+                <div>
+                  <p><span class="sw v"></span>Vision utility</p>
+                  <output id="mv"></output><small>student predicts <output id="sv"></output></small>
+                </div>
+                <div>
+                  <p><span class="sw t"></span>Touch utility</p>
+                  <output id="mt"></output><small>student predicts <output id="st"></output></small>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="legend">
+            <span><i class="ln v"></i>w/o vision</span><span><i class="ln t"></i>w/o touch</span>
+            <span><i class="ln"></i>Teacher</span><span><i class="ln dash"></i>Student</span>
+            <span class="unit">Change in denoising MSE (×10⁻³)</span>
+          </div>
+          <div
+            id="timeline"
+            class="timeline"
+            tabindex="0"
+            role="slider"
+            aria-label="Demonstration progress"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <svg id="chart" aria-hidden="true"></svg>
+            <canvas id="strip" aria-hidden="true"></canvas>
+            <div id="playhead"></div>
+          </div>
+          <div class="transport">
+            <button id="play" class="play" type="button">Play</button>
+            <div id="keys" class="keys" role="group" aria-label="Key frames"></div>
+          </div>
+
+          <p class="note" id="timing">
+            Drag to inspect a moment. Utility values and curves show a centered 7-window mean.
+            Each task has its own vertical scale. Curves end at the last complete action window.
+          </p>
+        </div>
+        <div class="agreement">
+          <div>
+            <h3>Agreement with the teacher</h3>
+            <p>
+              We measure Pearson correlation before smoothing on one demonstration per task. The values shown are
+              the medians across the nine demonstrations.
+            </p>
+          </div>
+          <div class="corr"><b class="v">0.92</b>Vision</div>
+          <div class="corr"><b class="t">0.88</b>Touch</div>
+        </div>
+        <details class="how">
+          <summary>Inspect attention and feature modulation</summary>
+          <div class="deep">
+            <div class="shift">
+              <h4>Attention shift (pp)</h4>
+              <p>
+                We change only the query input. Bars show the attention share with the current predicted utility
+                minus the share with the demonstration’s mean utility.
+              </p>
+              <div id="shift"></div>
+            </div>
+            <div>
+              <h4>Change in input sensitivity</h4>
+              <p>
+                With the query fixed, we make the same comparison in FiLM. Bright regions show where sensitivity
+                changes most. Each map uses its own scale.
+              </p>
+              <button id="sens" class="plain" type="button" aria-pressed="false">Show sensitivity change</button>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <div id="experiments">
+        <section id="real-world" class="section tint">
+          <div class="wrap">
+            <header class="intro">
+              <p class="eyebrow">Real robots</p>
+              <h2>Six tasks on two robots</h2>
+              <p>
+                We train each policy on 50 demonstrations per task. The videos illustrate the tasks. Each dot
+                represents one of 20 trials per policy and task.
+              </p>
+            </header>
+            <div class="split-head">
+              <p class="key">
+                <span><i class="pip on us"></i>UViP success</span
+                ><span><i class="pip on"></i>Baseline success</span><span><i class="pip"></i>Failure</span>
+              </p>
+              <button class="plain motion" type="button">Pause videos</button>
+            </div>
+            <div id="robotGroups"></div>
+          </div>
+        </section>
+
+        <section class="section wrap" id="ablation-study">
+          <header class="intro">
+            <p class="eyebrow">Ablations · ManiFeel</p>
+            <h2>Why the timing of utility matters</h2>
+            <p>
+              Shuffling utility vectors within a task keeps their distribution intact but breaks their link to the
+              demonstrated actions. With the correct pairing, the multitask policy succeeds on 62 more trials out
+              of 900.
+            </p>
+          </header>
+          <div class="experiments-pair">
+            <article>
+              <p class="meta">Multitask policy · Table VII</p>
+              <h3>Aligned vs. shuffled targets</h3>
+              <p class="gain"><strong>+6.89 pp</strong> <span>39.78% → 46.67%</span></p>
+              <p>
+                At epoch 400, alignment improves success on eight of nine tasks. Both policies start from the same
+                100 states per task.
+              </p>
+              <div id="align" class="dumbbells"></div>
+              <p class="note">95% paired bootstrap interval for the mean gain, +4.11 to +9.78 pp.</p>
+            </article>
+            <article>
+              <p class="meta">Single-task policies · Table IV</p>
+              <h3>Adding utility to feature modulation</h3>
+              <p class="gain"><strong>+5.22 pp</strong> <span>62.67% → 67.89%</span></p>
+              <p>
+                With utility already in the attention query, adding utility-conditioned FiLM improves success on
+                all nine tasks.
+              </p>
+              <div class="matrix-wrap">
+                <table class="matrix">
+                  <thead>
+                    <tr>
+                      <th scope="col">Mean success</th>
+                      <th scope="col">No utility</th>
+                      <th scope="col">With utility</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">No FiLM</th>
+                      <td>59.89%</td>
+                      <td>62.67%</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">With FiLM</th>
+                      <td>60.89%</td>
+                      <td class="best">67.89%</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p class="note">
+                  We vary two components of the same student. The query and any enabled FiLM layer receive
+                  observation context alone or together with predicted utility.
+                </p>
+              </div>
+              <p class="example-line">
+                <b>Ball sorting.</b> FiLM leaves success at 80% without utility. When the query uses utility,
+                adding utility-conditioned FiLM raises success from 84% to 94%.
+              </p>
+              <details>
+                <summary>All four variants by task</summary>
+                <div class="scroll" tabindex="0" id="ablationTable"></div>
+              </details>
+            </article>
+          </div>
+        </section>
+
+        <section class="section tint" id="simulation">
+          <div class="wrap">
+            <header class="intro">
+              <p class="eyebrow">Simulation</p>
+              <h2>Results across three benchmarks</h2>
+              <p>
+                We evaluate nine tasks on ManiFeel, compare two policy architectures on UniVTAC, and examine how
+                grip force changes with the instruction on Tabero.
+              </p>
+            </header>
+            <article class="bench side" id="manifeel-results">
+              <div class="context">
+                <p class="meta">ManiFeel · Table I</p>
+                <h3>Higher success on all nine tasks</h3>
+                <p class="gain"><strong>+11.4 pp</strong></p>
+                <p>
+                  With a separate policy for each task, UViP improves on Diffusion Policy (DP) across all nine and
+                  ranks first on seven. The largest gains are in USB insertion (+24 pp) and ball sorting (+22 pp).
+                </p>
+                <p class="note">
+                  UViP uses 100 trials per task. DP uses the published Vision + TacRGB scores averaged over three
+                  seeds and the final ten epochs.
+                </p>
+              </div>
+              <div>
+                <div id="manifeel" class="dumbbells"></div>
+                <details>
+                  <summary>Compare all five methods</summary>
+                  <div class="scroll" tabindex="0" id="manifeelTable"></div>
+                </details>
+              </div>
+            </article>
+            <article class="bench" id="univtac-results">
+              <p class="meta">UniVTAC · Table II</p>
+              <h3>Gains on two policy architectures</h3>
+              <p class="lede">
+                Both policies improve on average across the same five tasks. On tube insertion, success rises from
+                57% to 94% with DP and from 97% to 100% with SimpleTouch.
+              </p>
+              <div class="two">
+                <div>
+                  <h4>Diffusion Policy <strong>+8.6 pp</strong></h4>
+                  <div id="univtacDP" class="dumbbells"></div>
+                </div>
+                <div>
+                  <h4>SimpleTouch <strong>+3.4 pp</strong></h4>
+                  <div id="univtacST" class="dumbbells"></div>
+                </div>
+              </div>
+            </article>
+            <article class="bench" id="tabero-results">
+              <p class="meta">Tabero · Language-conditioned grasping</p>
+              <h3>Grip force changes with the instruction</h3>
+              <p class="lede">
+                Under <i>Gentle</i>, success rises from 35.8% to 75.1%. In a separate paired experiment, the
+                increase in grip force is larger under <i>Gentle</i> than under <i>Firm</i>. Both policies learn
+                force from demonstrated actions, with no extra force reward or constraint.
+              </p>
+              <div class="side force-bench">
+                <div>
+                  <h4>Benchmark results</h4>
+                  <p class="note">
+                    Table III · 50 starts per object and instruction. Force averages include successful trials
+                    only.
+                  </p>
+                  <div class="scroll" id="taberoTable"></div>
+                  <p class="note">
+                    Field+FS uses published results. UViP uses a checkpoint selected separately for each
+                    instruction.
+                  </p>
+                </div>
+                <div>
+                  <h4>Paired force measurements</h4>
+                  <p class="note">
+                    Fig. 6 · Each policy keeps its weights fixed across instructions. The 90 matched starts per
+                    instruction include failures.
+                  </p>
+                  <p class="key">
+                    <span><i class="pip on"></i>Field+FS</span
+                    ><span><i class="pip on us"></i>Field+FS + UViP</span>
+                  </p>
+                  <div id="force" class="force"></div>
+                  <details>
+                    <summary>Force by phase and policy</summary>
+                    <div class="scroll" tabindex="0" id="forceTable"></div>
+                    <p class="note">
+                      Differences use unrounded episode means. Intervals are paired bootstrap estimates.
+                    </p>
+                  </details>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
+
+      <section class="wrap endcap" id="conclusion">
+        <p class="eyebrow">Conclusion</p>
+        <h2>Sensor utility changes from one action to the next</h2>
+        <p>
+          In the ball-sorting demonstration, vision helps throughout. Touch helps predict each grasp but adds
+          little between grasps. UViP learns this timing directly from expert demonstrations. On ManiFeel,
+          the multitask policy succeeded in 420 of 900 trials when we paired each utility target with its
+          original action window. Shuffling the same targets within each task reduced that count to 358.
+        </p>
+      </section>
+
+      <section class="wrap" id="bibtex">
+        <div class="split-head">
+          <h3>BibTeX</h3>
+          <button id="copy" type="button" class="plain">Copy</button>
+        </div>
+        <pre id="bib">
+@misc{wang2026uvip,
+  title = {{UViP}: Learning Action-Aligned Sensor Utility for Adaptive Visuotactile Manipulation},
+  author = {Zihao Wang and Xinlei Xu and Shutong Liu and Ruizhe Liu and Ruoqu Chen and Yifan Chen and {Wang Haolun} and {Liu Cao} and Mengdi Xu and Yanchao Yang},
+  year = {2026},
+  note = {Preprint}
+}</pre
+        >
+        <footer><a data-paper hidden target="_blank" rel="noopener">Paper ↗</a><a href="#top">Back to top ↑</a></footer>
+      </section>
+    </main>
+
+    <dialog id="modal" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <div>
+          <h3 id="modalTitle"></h3>
+          <p id="modalGoal"></p>
+        </div>
+        <button id="modalClose" type="button">Close</button>
+      </div>
+      <video id="modalVideo" controls loop muted playsinline></video>
+    </dialog>
+
+    <noscript><p class="wrap">This page needs JavaScript for the videos and charts.</p></noscript>
+    <script src="static/js/traces.js?v=21"></script>
+    <script src="static/js/data.js?v=21"></script>
+    <script src="static/js/main.js?v=23"></script>
+  </body>
+</html>

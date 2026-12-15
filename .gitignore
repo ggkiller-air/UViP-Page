@@ -1,0 +1,4 @@
+# Keep the local preprint out of the published site.
+/static/paper/uvip_paper.pdf
+# Raw exports are only used for local checks.
+/static/js/raw.js
